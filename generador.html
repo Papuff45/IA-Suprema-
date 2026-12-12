@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generador de enlaces</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;
+       background:#0e0e11;color:#eee;font-family:system-ui,sans-serif;padding:24px}
+  .box{width:100%;max-width:440px;background:#17171c;border:1px solid #2a2a33;
+       border-radius:14px;padding:24px}
+  h1{font-size:17px;margin:0 0 18px}
+  label{display:block;font-size:12px;color:#8a8a99;margin:14px 0 6px}
+  input{width:100%;padding:11px;border-radius:8px;border:1px solid #2a2a33;background:#0e0e11;
+        color:#fff;font-size:14px;outline:none;font-family:inherit;box-sizing:border-box}
+  input:focus{border-color:#00a2ff}
+  button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:8px;background:#00a2ff;
+         color:#000;font-weight:700;font-size:14px;cursor:pointer}
+  #out{width:100%;margin-top:16px;padding:11px;border-radius:8px;border:1px dashed #2a2a33;
+       background:#0e0e11;color:#7dd3fc;font-size:12px;word-break:break-all;
+       font-family:ui-monospace,monospace;min-height:44px;box-sizing:border-box;display:none}
+  .ok{font-size:12px;color:#4ade80;margin-top:8px;height:14px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Generador de enlaces</h1>
+  <label>Usuario de Roblox</label>
+  <input id="u" placeholder="Builderman" autocapitalize="none" spellcheck="false">
+  <label>User ID</label>
+  <input id="i" placeholder="156" inputmode="numeric">
+  <button id="g">Generar enlace</button>
+  <div id="out"></div>
+  <div class="ok" id="ok"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+
+$('g').onclick = async () => {
+  const u = $('u').value.replace(/[^A-Za-z0-9_]/g, '');
+  const i = $('i').value.replace(/\D/g, '');
+  if (!i) { $('ok').textContent = 'Falta el User ID'; return; }
+
+  const url = new URL('index.html', location.href);
+  if (u) url.searchParams.set('u', u);
+  url.searchParams.set('id', i);
+
+  $('out').style.display = 'block';
+  $('out').textContent = url.href;
+  try {
+    await navigator.clipboard.writeText(url.href);
+    $('ok').textContent = 'Copiado al portapapeles';
+  } catch { $('ok').textContent = 'Copia el enlace manualmente'; }
+  setTimeout(() => { $('ok').textContent = ''; }, 2500);
+};
+</script>
+</body>
+</html>
