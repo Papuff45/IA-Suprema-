@@ -1,43 +1,40 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08090d">
-<meta name="description" content="IA Suprema: descubre videos creados con inteligencia artificial.">
-<title>IA Suprema — Feed IA</title>
-<link rel="stylesheet" href="styles.css?v=4">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a10"><meta name="description" content="IA Suprema: videos de inteligencia artificial y creadores.">
+<title>IA Suprema — Videos IA</title><link rel="stylesheet" href="styles.css?v=5">
 </head>
-<body class="feed-page">
-<header class="feed-header">
-  <a class="feed-logo" href="#" aria-label="IA Suprema inicio">IA<span>SUPREMA</span></a>
-  <div class="feed-tabs"><button class="feed-tab" data-feed="following">Siguiendo</button><button class="feed-tab active" data-feed="for-you">Para ti</button></div>
-  <button class="header-search" id="searchToggle" aria-label="Buscar">⌕</button>
+<body>
+<header class="topbar">
+ <a class="brand" href="#"><span class="brand-mark">✦</span><span>IA <b>SUPREMA</b></span></a>
+ <div class="top-tabs"><button class="top-tab active" data-tab="foryou">Para ti</button><button class="top-tab" data-tab="tiktok">TikTok</button></div>
+ <button class="round-btn" id="searchToggle" aria-label="Buscar">⌕</button>
 </header>
-<div class="search-panel" id="searchPanel"><input id="searchInput" type="search" placeholder="Buscar videos o creadores de IA"><button id="clearSearch" aria-label="Cerrar búsqueda">×</button></div>
-<main class="feed" id="videoFeed" aria-label="Videos de IA">
-  <section class="feed-loading"><span class="loader"></span><p>Preparando tu feed...</p></section>
+<section class="searchbar" id="searchPanel"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar creador, tema o hashtag"><button id="clearSearch">×</button></section>
+<main class="main-shell">
+ <aside class="side-rail">
+  <button class="rail-item active" data-rail="home"><span>⌂</span>Inicio</button>
+  <button class="rail-item" id="railTikTok"><span>♪</span>TikTok</button>
+  <button class="rail-item" id="railDiscover"><span>⌕</span>Descubrir</button>
+  <button class="rail-item" id="railSaved"><span>♡</span>Me gusta</button>
+  <div class="rail-divider"></div><p class="rail-label">TU CONTENIDO</p>
+  <button class="rail-item" id="railAdd"><span>＋</span>Añadir TikTok</button>
+  <button class="rail-item" id="railUpload"><span>↑</span>Subir video</button>
+  <div class="rail-note"><b>IA SUPREMA</b><p>Un espacio para la creatividad hecha con inteligencia artificial.</p></div>
+ </aside>
+ <section class="content-area">
+  <div class="welcome-row"><div><div class="eyebrow">EL UNIVERSO DE LA CREATIVIDAD IA</div><h1>Descubre lo <span>imposible.</span></h1><p>Videos, ideas y creadores que llevan la IA al siguiente nivel.</p></div><button class="add-tiktok-btn" id="openTikTokTop">＋ <span>Añadir TikTok</span></button></div>
+  <div class="category-row" id="categories"><button class="category active" data-category="Todos">✦ Para ti</button><button class="category" data-category="Cine IA">🎬 Cine IA</button><button class="category" data-category="Arte IA">🎨 Arte IA</button><button class="category" data-category="Animación">⚡ Animación</button><button class="category" data-category="Mundos IA">🌌 Mundos IA</button><button class="category" data-category="TikTok">♪ TikTok</button></div>
+  <div class="section-heading"><div><h2 id="feedHeading">Videos destacados</h2><p id="feedSubheading">Una selección para inspirarte</p></div><span class="live-pill"><i></i> FEED IA</span></div>
+  <div class="video-grid" id="videoGrid"><div class="loading">Preparando IA Suprema…</div></div>
+  <div class="empty-hint" id="emptyHint" hidden>No hay videos en esta categoría todavía. Añade un TikTok para comenzar.</div>
+  <footer>© <span id="year"></span> IA SUPREMA · Contenido incrustado desde sus plataformas originales.</footer>
+ </section>
 </main>
-<nav class="bottom-nav" aria-label="Navegación principal">
-  <button class="nav-item active" data-nav="inicio"><span>⌂</span><small>Inicio</small></button>
-  <button class="nav-item" id="navDiscover"><span>⌕</span><small>Descubrir</small></button>
-  <button class="nav-create" id="openUploadTop" aria-label="Publicar video"><span>＋</span></button>
-  <button class="nav-item" id="navInbox"><span>♡</span><small>Actividad</small></button>
-  <button class="nav-item" id="navProfile"><span>☻</span><small>Perfil</small></button>
-</nav>
-<dialog id="uploadDialog">
-  <form method="dialog" class="modal-head"><div><div class="eyebrow">COMPARTE TU CREATIVIDAD</div><h2>Publicar un video</h2></div><button class="icon-btn" aria-label="Cerrar">×</button></form>
-  <form id="uploadForm" class="upload-form">
-    <label class="dropzone" for="videoFile"><span class="upload-symbol">↑</span><b>Selecciona tu video</b><small>MP4, WebM o MOV · Vista previa local</small><input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>
-    <div id="fileName" class="file-name"></div>
-    <label>Título<input id="videoTitle" maxlength="90" placeholder="Ponle un título a tu creación" required></label>
-    <label>Tu nombre o usuario<input id="creatorName" maxlength="40" placeholder="@tuusuario" required></label>
-    <label>Categoría<select id="videoCategory"><option>Realismo IA</option><option>Animación</option><option>Historias IA</option><option>Otros</option></select></label>
-    <label class="check"><input id="rightsCheck" type="checkbox" required> Confirmo que tengo derechos o permiso para compartir este video.</label>
-    <button class="btn btn-primary full" type="submit">Crear vista previa</button>
-    <p class="form-hint">La vista previa solo se guarda en esta sesión y en este dispositivo. Para publicarla para todos necesitamos conectar un servidor.</p>
-  </form>
-</dialog>
+<nav class="mobile-nav"><button class="mobile-item active" data-mobile="home"><span>⌂</span><small>Inicio</small></button><button class="mobile-item" id="mobileTikTok"><span>♪</span><small>TikTok</small></button><button class="mobile-add" id="mobileAdd">＋</button><button class="mobile-item" id="mobileSearch"><span>⌕</span><small>Buscar</small></button><button class="mobile-item" id="mobileUpload"><span>↑</span><small>Publicar</small></button></nav>
+<dialog id="tiktokDialog" class="app-dialog"><form method="dialog" class="dialog-head"><div><div class="eyebrow">INTEGRACIÓN DE CONTENIDO</div><h2>Añadir video de TikTok</h2></div><button class="close-btn" aria-label="Cerrar">×</button></form><form id="tiktokForm" class="dialog-form"><label>Enlace del video<input id="tiktokUrl" type="url" placeholder="https://www.tiktok.com/@usuario/video/..." required></label><label>Descripción (opcional)<input id="tiktokCaption" maxlength="150" placeholder="Describe este video"></label><label>Categoría<select id="tiktokCategory"><option>Arte IA</option><option>Cine IA</option><option>Animación</option><option>Mundos IA</option><option>Otros</option></select></label><p class="notice">Se mostrará el reproductor oficial de TikTok. Añade únicamente videos públicos que tengas derecho a compartir. Los enlaces se guardan en este navegador; para compartirlos con todos hace falta activar el servidor.</p><button class="primary-btn" type="submit">Añadir al feed</button></form></dialog>
+<dialog id="uploadDialog" class="app-dialog"><form method="dialog" class="dialog-head"><div><div class="eyebrow">COMPARTE TU CREATIVIDAD</div><h2>Subir video propio</h2></div><button class="close-btn" aria-label="Cerrar">×</button></form><form id="uploadForm" class="dialog-form"><label class="file-drop">＋<b>Seleccionar video</b><small>MP4, WebM o MOV · vista previa local</small><input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required></label><div id="fileName" class="file-name"></div><label>Título<input id="videoTitle" maxlength="90" required placeholder="Nombre de tu creación"></label><label>Usuario<input id="creatorName" maxlength="40" required placeholder="@tuusuario"></label><label class="check"><input id="rightsCheck" type="checkbox" required> Confirmo que tengo los derechos para compartirlo.</label><button class="primary-btn">Crear vista previa</button><p class="notice">Esta vista previa solo está disponible en este dispositivo y navegador.</p></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body></html>
