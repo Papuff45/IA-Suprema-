@@ -1,252 +1,59 @@
 (() => {
-  "use strict";
-
-  const $ = (selector, root = document) => root.querySelector(selector);
-  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const grid = $("#videoGrid");
-  const modal = $("#uploadDialog");
-  const form = $("#uploadForm");
-  const fileInput = $("#videoFile");
-  const toastNode = $("#toast");
-
-  const demoVideos = [
-    { id:"d1", title:"Un mundo fantástico", creator:"@ia_creator", category:"Realismo IA", image:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=900&q=85" },
-    { id:"d2", title:"Sueños de neón", creator:"@futurevisuals", category:"Animación", image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85" },
-    { id:"d3", title:"Un viaje imposible", creator:"@story.lab", category:"Historias IA", image:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=900&q=85" },
-    { id:"d4", title:"Naturaleza imaginaria", creator:"@dreamframes", category:"Otros", image:"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=900&q=85" }
-  ];
-
-  let userPreviews = [];
-  let activeFilter = "Todos";
-  let selectedFile = null;
-  let toastTimer = null;
-
-  function showFatal(message) {
-    if (!grid) return;
-    grid.replaceChildren();
-    const box = document.createElement("div");
-    box.className = "empty-state";
-    box.setAttribute("role", "alert");
-    box.textContent = message;
-    grid.append(box);
-  }
-
-  if (!grid || !modal || !form || !fileInput || !toastNode) {
-    console.error("IA Suprema: faltan elementos obligatorios en index.html.");
-    showFatal("No se pudo iniciar la galería. Recarga la página; si el problema continúa, revisa que index.html y app.js sean de la misma versión.");
-    return;
-  }
-
-  function toast(message) {
-    toastNode.textContent = message;
-    toastNode.classList.add("show");
-    if (toastTimer) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => toastNode.classList.remove("show"), 3400);
-  }
-
-  function makeId() {
-    return window.crypto && typeof window.crypto.randomUUID === "function"
-      ? window.crypto.randomUUID()
-      : "video-" + Date.now() + "-" + Math.random().toString(16).slice(2);
-  }
-
-  function makeButton(label, className, handler) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = className;
-    button.textContent = label;
-    button.addEventListener("click", handler);
-    return button;
-  }
-
-  function render() {
-    const search = ($("#searchInput")?.value || "").trim().toLocaleLowerCase("es");
-    const videos = [...userPreviews, ...demoVideos].filter(video => {
-      const categoryMatches = activeFilter === "Todos" || video.category === activeFilter;
-      const textMatches = [video.title, video.creator, video.category].join(" ").toLocaleLowerCase("es").includes(search);
-      return categoryMatches && textMatches;
-    });
-
-    grid.replaceChildren();
-    if (!videos.length) {
-      const empty = document.createElement("div");
-      empty.className = "empty-state";
-      empty.textContent = "No encontramos videos. Prueba otra búsqueda o categoría.";
-      grid.append(empty);
-      return;
-    }
-
-    videos.forEach(data => {
-      const card = document.createElement("article");
-      card.className = "video-card";
-      const thumb = document.createElement("div");
-      thumb.className = "video-thumb";
-
-      if (data.url) {
-        const player = document.createElement("video");
-        player.src = data.url;
-        player.controls = true;
-        player.playsInline = true;
-        player.preload = "metadata";
-        player.setAttribute("aria-label", data.title);
-        thumb.append(player);
-      } else {
-        const image = document.createElement("img");
-        image.src = data.image;
-        image.alt = data.title;
-        image.loading = "lazy";
-        image.onerror = () => { image.style.display = "none"; thumb.classList.add("image-unavailable"); };
-        thumb.append(image);
-        const play = document.createElement("span");
-        play.className = "play";
-        play.textContent = "▶";
-        play.setAttribute("aria-hidden", "true");
-        thumb.append(play);
-      }
-
-      const info = document.createElement("div");
-      info.className = "video-info";
-      const title = document.createElement("h3");
-      title.textContent = data.title;
-      const meta = document.createElement("div");
-      meta.className = "video-meta";
-      const creator = document.createElement("span");
-      creator.textContent = data.creator;
-      const category = document.createElement("span");
-      category.textContent = data.category;
-      meta.append(creator, category);
-
-      const actions = document.createElement("div");
-      actions.className = "video-actions";
-      const view = makeButton("Ver video", "small-btn", () => {
-        if (!data.url) {
-          toast("Este elemento es una tarjeta de demostración, no un video publicado.");
-          return;
-        }
-        const player = $("video", thumb);
-        player?.scrollIntoView({ behavior:"smooth", block:"center" });
-        if (player) player.play().catch(() => toast("Pulsa reproducir en el reproductor."));
-      });
-      const download = makeButton("↓ Descargar", "small-btn primary", () => {
-        if (!data.url || !data.file) {
-          toast("La descarga pública estará disponible cuando conectemos el almacenamiento del sitio.");
-          return;
-        }
-        const link = document.createElement("a");
-        link.href = data.url;
-        link.download = data.file.name || "video-ia";
-        document.body.append(link);
-        link.click();
-        link.remove();
-      });
-      actions.append(view, download);
-      info.append(title, meta, actions);
-      card.append(thumb, info);
-      grid.append(card);
-    });
-  }
-
-  function openUpload() {
-    if (typeof modal.showModal === "function") modal.showModal();
-    else {
-      modal.setAttribute("open", "");
-      modal.style.display = "block";
-    }
-  }
-
-  function closeUpload() {
-    if (typeof modal.close === "function" && modal.open) modal.close();
-    else {
-      modal.removeAttribute("open");
-      modal.style.display = "";
-    }
-  }
-
-  $$("#openUploadTop, #openUploadHero, #openUploadSection").forEach(button => {
-    button.addEventListener("click", openUpload);
-  });
-
-  $("#filters")?.addEventListener("click", event => {
-    const button = event.target.closest("[data-filter]");
-    if (!button) return;
-    activeFilter = button.dataset.filter || "Todos";
-    $$(".filter").forEach(item => {
-      const active = item === button;
-      item.classList.toggle("active", active);
-      item.setAttribute("aria-pressed", String(active));
-    });
-    render();
-  });
-
-  $("#searchInput")?.addEventListener("input", render);
-
-  fileInput.addEventListener("change", () => {
-    selectedFile = fileInput.files?.[0] || null;
-    const name = $("#fileName");
-    if (name) {
-      if (!selectedFile) name.textContent = "";
-      else {
-        const size = (selectedFile.size / 1048576).toFixed(1);
-        name.textContent = selectedFile.name + " · " + size + " MB";
-      }
-    }
-  });
-
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    if (!selectedFile) return toast("Primero selecciona un video.");
-    const validType = ["video/mp4", "video/webm", "video/quicktime"].includes(selectedFile.type);
-    const validExtension = /\.(mp4|webm|mov)$/i.test(selectedFile.name);
-    if (!validType && !validExtension) return toast("Formato no compatible. Usa MP4, WebM o MOV.");
-    if (selectedFile.size > 200 * 1024 * 1024) return toast("El video supera el límite de vista previa de 200 MB.");
-    if (!window.URL || typeof URL.createObjectURL !== "function") return toast("Safari no pudo crear la vista previa de este archivo.");
-
-    const title = $("#videoTitle")?.value.trim();
-    const creator = $("#creatorName")?.value.trim();
-    if (!title || !creator || !$("#rightsCheck")?.checked) {
-      return toast("Completa los datos y confirma que tienes permiso para compartirlo.");
-    }
-
-    const objectUrl = URL.createObjectURL(selectedFile);
-    userPreviews.unshift({
-      id: makeId(),
-      title,
-      creator: creator.startsWith("@") ? creator : "@" + creator,
-      category: $("#videoCategory")?.value || "Otros",
-      url: objectUrl,
-      file: selectedFile
-    });
-
-    closeUpload();
-    form.reset();
-    selectedFile = null;
-    if ($("#fileName")) $("#fileName").textContent = "";
-    activeFilter = "Todos";
-    $$(".filter").forEach(item => {
-      const active = item.dataset.filter === "Todos";
-      item.classList.toggle("active", active);
-      item.setAttribute("aria-pressed", String(active));
-    });
-    render();
-    toast("Vista previa creada en este dispositivo. Aún no es pública.");
-    $("#explorar")?.scrollIntoView({ behavior:"smooth" });
-  });
-
-  modal.addEventListener("click", event => {
-    if (event.target === modal) closeUpload();
-  });
-
-  $("#connectTikTok")?.addEventListener("click", () => {
-    toast("TikTok todavía no está conectado. Hace falta configurar Login Kit y los permisos oficiales de la aplicación.");
-  });
-
-  $$(".filter").forEach(item => item.setAttribute("aria-pressed", String(item.classList.contains("active"))));
-  const year = $("#year");
-  if (year) year.textContent = new Date().getFullYear();
-
-  window.addEventListener("error", event => {
-    console.error("IA Suprema error:", event.message);
-  });
-
-  render();
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const feed=$("#videoFeed"), dialog=$("#uploadDialog"), form=$("#uploadForm"), fileInput=$("#videoFile"), toastNode=$("#toast");
+if(!feed||!dialog||!form||!fileInput||!toastNode){console.error("Faltan elementos del feed.");return;}
+const demos=[
+{id:"a1",user:"@ia_creator",caption:"Un paisaje de otro planeta creado con inteligencia artificial. ✨",tags:"#IA #AIGenerated #ArteDigital",category:"Realismo IA",image:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1080&q=90",likes:12800,comments:324},
+{id:"a2",user:"@futurevisuals",caption:"La ciudad del futuro… ¿vivirías aquí? 🌆",tags:"#AIArt #Futurismo #IA",category:"Animación",image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1080&q=90",likes:8600,comments:192},
+{id:"a3",user:"@story.lab",caption:"Un universo que solo existe en nuestra imaginación. 🚀",tags:"#GenerativeAI #CineIA",category:"Historias IA",image:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1080&q=90",likes:21400,comments:501},
+{id:"a4",user:"@dreamframes",caption:"La naturaleza también puede ser mágica. 🌿",tags:"#AIvideo #CreativeAI",category:"Otros",image:"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1080&q=90",likes:5300,comments:87}
+];
+let uploads=[],liked=new Set(),activeFeed="for-you",query="",selectedFile=null,timer;
+function toast(msg){toastNode.textContent=msg;toastNode.classList.add("show");clearTimeout(timer);timer=setTimeout(()=>toastNode.classList.remove("show"),2800);}
+function fmt(n){return n>=1000000?(n/1000000).toFixed(1)+" M":n>=1000?(n/1000).toFixed(1)+" mil":String(n);}
+function button(icon,count,label,fn,extra=""){const b=document.createElement("button");b.className="action-button "+extra;b.type="button";b.setAttribute("aria-label",label);const i=document.createElement("span");i.className="action-icon";i.textContent=icon;const c=document.createElement("span");c.textContent=count;b.append(i,c);b.addEventListener("click",fn);return b;}
+function render(){
+ const list=[...uploads,...demos].filter(v=>(v.user+" "+v.caption+" "+v.tags).toLowerCase().includes(query));
+ feed.replaceChildren();
+ if(!list.length){const e=document.createElement("div");e.className="empty-feed";e.textContent="No encontramos videos con esa búsqueda.";feed.append(e);return;}
+ list.forEach(v=>{
+  const card=document.createElement("article");card.className="feed-card";card.dataset.id=v.id;
+  let media;
+  if(v.url){media=document.createElement("video");media.src=v.url;media.className="feed-media";media.controls=false;media.loop=true;media.muted=true;media.playsInline=true;media.preload="metadata";media.addEventListener("click",()=>{media.muted=false;if(media.paused)media.play().catch(()=>{});else media.pause();});}
+  else{media=document.createElement("div");media.className="feed-media placeholder";media.style.backgroundImage="linear-gradient(180deg,#0002,#0003),url('"+v.image+"')";}
+  card.append(media);
+  const shade=document.createElement("div");shade.className="feed-gradient";card.append(shade);
+  if(!v.url){const demo=document.createElement("div");demo.className="demo-label";demo.textContent="IMAGEN DE EJEMPLO · NO ES UN VIDEO";card.append(demo);}
+  const content=document.createElement("div");content.className="feed-content";
+  const user=document.createElement("div");user.className="feed-user";user.textContent=v.user;
+  const caption=document.createElement("p");caption.className="feed-caption";caption.textContent=v.caption;
+  const tags=document.createElement("div");tags.className="feed-tags";tags.textContent=v.tags;
+  const audio=document.createElement("div");audio.className="feed-audio";audio.textContent="♫ Sonido original · IA Suprema";
+  content.append(user,caption,tags,audio);card.append(content);
+  const actions=document.createElement("div");actions.className="feed-actions";
+  const avatar=document.createElement("div");avatar.className="creator-avatar";avatar.textContent="✦";
+  const plus=document.createElement("span");plus.className="follow-dot";plus.textContent="+";avatar.append(plus);avatar.addEventListener("click",()=>toast("Los perfiles estarán disponibles al activar las cuentas de usuario."));
+  actions.append(avatar);
+  const like=button("♥",fmt(v.likes+(liked.has(v.id)?1:0)),"Me gusta",()=>{if(liked.has(v.id))liked.delete(v.id);else liked.add(v.id);render();},liked.has(v.id)?"liked":"");actions.append(like);
+  actions.append(button("▢",fmt(v.comments),"Comentarios",()=>toast("Los comentarios se activarán cuando conectemos la base de datos.")));
+  actions.append(button("↗","Compartir","Compartir video",async()=>{const url=location.href.split("#")[0]+"#"+v.id;if(navigator.share){try{await navigator.share({title:"IA Suprema",text:v.caption,url});}catch(e){}}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>toast("Enlace copiado")).catch(()=>toast("No se pudo copiar el enlace."));}else toast("Comparte la dirección de esta página.");}));
+  const disc=document.createElement("div");disc.className="disc";disc.textContent="✦";actions.append(disc);card.append(actions);feed.append(card);
+ });
+ // Reproduce únicamente el video visible; los videos locales quedan pausados al salir.
+ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{const video=$("video",entry.target);if(!video)return;if(entry.isIntersecting&&entry.intersectionRatio>.65)video.play().catch(()=>{});else video.pause();}),{root:feed,threshold:[.2,.65]});
+ $$(".feed-card",feed).forEach(card=>observer.observe(card));
+}
+$("#openUploadTop").addEventListener("click",()=>dialog.showModal());
+$("#uploadDialog .icon-btn").addEventListener("click",()=>dialog.close());
+fileInput.addEventListener("change",()=>{selectedFile=fileInput.files?.[0]||null;$("#fileName").textContent=selectedFile?selectedFile.name+" · "+(selectedFile.size/1048576).toFixed(1)+" MB":"";});
+form.addEventListener("submit",e=>{e.preventDefault();if(!selectedFile)return toast("Selecciona un video primero.");if(selectedFile.size>200*1024*1024)return toast("El archivo supera 200 MB.");const title=$("#videoTitle").value.trim(),user=$("#creatorName").value.trim();if(!title||!user||!$("#rightsCheck").checked)return toast("Completa los datos y confirma tus derechos.");const url=URL.createObjectURL(selectedFile);uploads.unshift({id:"local-"+Date.now(),user:user.startsWith("@")?user:"@"+user,caption:title,tags:"#IA #MiCreacion",url,file:selectedFile,likes:0,comments:0});dialog.close();form.reset();selectedFile=null;$("#fileName").textContent="";query="";$("#searchInput").value="";render();feed.scrollTo({top:0,behavior:"smooth"});toast("Vista previa añadida a tu feed. Solo está en este dispositivo.");});
+$("#searchToggle").addEventListener("click",()=>$("#searchPanel").classList.toggle("open"));
+$("#clearSearch").addEventListener("click",()=>{$("#searchPanel").classList.remove("open");$("#searchInput").value="";query="";render();});
+$("#searchInput").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render();});
+$$(".feed-tab").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.feed==="following"){toast("Conecta creadores para ver el feed Siguiendo.");return;}$$(".feed-tab").forEach(x=>x.classList.toggle("active",x===b));activeFeed=b.dataset.feed;}));
+$("#navDiscover").addEventListener("click",()=>{$("#searchPanel").classList.add("open");$("#searchInput").focus();});
+$("#navInbox").addEventListener("click",()=>toast("La actividad estará disponible al activar las cuentas."));
+$("#navProfile").addEventListener("click",()=>toast("Los perfiles se activarán al conectar el sistema de usuarios."));
+render();
 })();
