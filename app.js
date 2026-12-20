@@ -1,59 +1,48 @@
-(() => {
-"use strict";
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const feed=$("#videoFeed"), dialog=$("#uploadDialog"), form=$("#uploadForm"), fileInput=$("#videoFile"), toastNode=$("#toast");
-if(!feed||!dialog||!form||!fileInput||!toastNode){console.error("Faltan elementos del feed.");return;}
-const demos=[
-{id:"a1",user:"@ia_creator",caption:"Un paisaje de otro planeta creado con inteligencia artificial. ✨",tags:"#IA #AIGenerated #ArteDigital",category:"Realismo IA",image:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1080&q=90",likes:12800,comments:324},
-{id:"a2",user:"@futurevisuals",caption:"La ciudad del futuro… ¿vivirías aquí? 🌆",tags:"#AIArt #Futurismo #IA",category:"Animación",image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1080&q=90",likes:8600,comments:192},
-{id:"a3",user:"@story.lab",caption:"Un universo que solo existe en nuestra imaginación. 🚀",tags:"#GenerativeAI #CineIA",category:"Historias IA",image:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1080&q=90",likes:21400,comments:501},
-{id:"a4",user:"@dreamframes",caption:"La naturaleza también puede ser mágica. 🌿",tags:"#AIvideo #CreativeAI",category:"Otros",image:"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1080&q=90",likes:5300,comments:87}
+(()=>{"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const grid=$("#videoGrid"),toastEl=$("#toast"),tiktokDialog=$("#tiktokDialog"),uploadDialog=$("#uploadDialog");
+let videos=[],liked=new Set(),filter="Todos",search="",timer=null,selectedFile=null;
+const demo=[
+{id:"demo1",title:"Un mundo creado con IA",user:"IA Suprema Studio",category:"Mundos IA",kind:"demo",symbol:"✧",desc:"Explora mundos que solo existen en la imaginación.",likes:1200},
+{id:"demo2",title:"Cine del futuro",user:"Creative AI Lab",category:"Cine IA",kind:"demo",symbol:"◈",desc:"Historias visuales creadas con inteligencia artificial.",likes:890},
+{id:"demo3",title:"Arte generativo",user:"Digital Dreams",category:"Arte IA",kind:"demo",symbol:"✦",desc:"Nuevas formas de arte digital.",likes:2400},
+{id:"demo4",title:"Animación experimental",user:"Motion Neural",category:"Animación",kind:"demo",symbol:"⌁",desc:"Movimiento, color e imaginación.",likes:670}
 ];
-let uploads=[],liked=new Set(),activeFeed="for-you",query="",selectedFile=null,timer;
-function toast(msg){toastNode.textContent=msg;toastNode.classList.add("show");clearTimeout(timer);timer=setTimeout(()=>toastNode.classList.remove("show"),2800);}
-function fmt(n){return n>=1000000?(n/1000000).toFixed(1)+" M":n>=1000?(n/1000).toFixed(1)+" mil":String(n);}
-function button(icon,count,label,fn,extra=""){const b=document.createElement("button");b.className="action-button "+extra;b.type="button";b.setAttribute("aria-label",label);const i=document.createElement("span");i.className="action-icon";i.textContent=icon;const c=document.createElement("span");c.textContent=count;b.append(i,c);b.addEventListener("click",fn);return b;}
+function toast(m){toastEl.textContent=m;toastEl.classList.add("show");clearTimeout(timer);timer=setTimeout(()=>toastEl.classList.remove("show"),3200)}
+function loadLinks(){try{const x=JSON.parse(localStorage.getItem("iaSupremaTikTokLinks")||"[]");return Array.isArray(x)?x:[]}catch{return[]}}
+function saveLinks(){try{localStorage.setItem("iaSupremaTikTokLinks",JSON.stringify(videos.filter(v=>v.kind==="tiktok")))}catch{toast("No se pudo guardar. El almacenamiento del navegador está lleno.")}}
+function videoId(url){try{const u=new URL(url);if(!/(^|\\.)tiktok\\.com$/i.test(u.hostname))return null;const m=u.pathname.match(/\\/video\\/(\\d+)/);return m?m[1]:null}catch{return null}}
 function render(){
- const list=[...uploads,...demos].filter(v=>(v.user+" "+v.caption+" "+v.tags).toLowerCase().includes(query));
- feed.replaceChildren();
- if(!list.length){const e=document.createElement("div");e.className="empty-feed";e.textContent="No encontramos videos con esa búsqueda.";feed.append(e);return;}
+ const all=[...videos,...demo],list=all.filter(v=>(filter==="Todos"||filter==="TikTok"&&v.kind==="tiktok"||v.category===filter)&&[v.title,v.user,v.desc,v.category].join(" ").toLowerCase().includes(search));
+ grid.replaceChildren();$("#emptyHint").hidden=list.length>0;
+ $("#feedHeading").textContent=filter==="TikTok"?"Videos de TikTok":filter==="Todos"?"Videos destacados":filter;
+ $("#feedSubheading").textContent=filter==="TikTok"?"Videos públicos añadidos mediante su enlace oficial":"Una selección para inspirarte";
  list.forEach(v=>{
-  const card=document.createElement("article");card.className="feed-card";card.dataset.id=v.id;
-  let media;
-  if(v.url){media=document.createElement("video");media.src=v.url;media.className="feed-media";media.controls=false;media.loop=true;media.muted=true;media.playsInline=true;media.preload="metadata";media.addEventListener("click",()=>{media.muted=false;if(media.paused)media.play().catch(()=>{});else media.pause();});}
-  else{media=document.createElement("div");media.className="feed-media placeholder";media.style.backgroundImage="linear-gradient(180deg,#0002,#0003),url('"+v.image+"')";}
-  card.append(media);
-  const shade=document.createElement("div");shade.className="feed-gradient";card.append(shade);
-  if(!v.url){const demo=document.createElement("div");demo.className="demo-label";demo.textContent="IMAGEN DE EJEMPLO · NO ES UN VIDEO";card.append(demo);}
-  const content=document.createElement("div");content.className="feed-content";
-  const user=document.createElement("div");user.className="feed-user";user.textContent=v.user;
-  const caption=document.createElement("p");caption.className="feed-caption";caption.textContent=v.caption;
-  const tags=document.createElement("div");tags.className="feed-tags";tags.textContent=v.tags;
-  const audio=document.createElement("div");audio.className="feed-audio";audio.textContent="♫ Sonido original · IA Suprema";
-  content.append(user,caption,tags,audio);card.append(content);
-  const actions=document.createElement("div");actions.className="feed-actions";
-  const avatar=document.createElement("div");avatar.className="creator-avatar";avatar.textContent="✦";
-  const plus=document.createElement("span");plus.className="follow-dot";plus.textContent="+";avatar.append(plus);avatar.addEventListener("click",()=>toast("Los perfiles estarán disponibles al activar las cuentas de usuario."));
-  actions.append(avatar);
-  const like=button("♥",fmt(v.likes+(liked.has(v.id)?1:0)),"Me gusta",()=>{if(liked.has(v.id))liked.delete(v.id);else liked.add(v.id);render();},liked.has(v.id)?"liked":"");actions.append(like);
-  actions.append(button("▢",fmt(v.comments),"Comentarios",()=>toast("Los comentarios se activarán cuando conectemos la base de datos.")));
-  actions.append(button("↗","Compartir","Compartir video",async()=>{const url=location.href.split("#")[0]+"#"+v.id;if(navigator.share){try{await navigator.share({title:"IA Suprema",text:v.caption,url});}catch(e){}}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>toast("Enlace copiado")).catch(()=>toast("No se pudo copiar el enlace."));}else toast("Comparte la dirección de esta página.");}));
-  const disc=document.createElement("div");disc.className="disc";disc.textContent="✦";actions.append(disc);card.append(actions);feed.append(card);
+  const card=document.createElement("article");card.className="video-card";
+  const frame=document.createElement("div");frame.className="video-frame";
+  if(v.kind==="tiktok"){
+   const iframe=document.createElement("iframe");iframe.src="https://www.tiktok.com/player/v1/"+encodeURIComponent(v.videoId)+"?&autoplay=0&controls=1&description=1";iframe.title="Video de TikTok";iframe.loading="lazy";iframe.allow="encrypted-media; fullscreen; picture-in-picture";iframe.referrerPolicy="strict-origin-when-cross-origin";iframe.allowFullscreen=true;frame.append(iframe);
+  }else if(v.kind==="upload"){
+   const video=document.createElement("video");video.src=v.url;video.controls=true;video.playsInline=true;video.preload="metadata";frame.append(video);
+  }else{
+   const p=document.createElement("div");p.className="video-placeholder";const inner=document.createElement("div");const s=document.createElement("span");s.textContent=v.symbol;const small=document.createElement("small");small.textContent="VISTA DE DEMOSTRACIÓN · NO ES UN VIDEO";inner.append(s,small);p.append(inner);frame.append(p);
+  }
+  const details=document.createElement("div");details.className="video-details";const h=document.createElement("h3");h.textContent=v.title;const meta=document.createElement("div");meta.className="video-meta";const user=document.createElement("span");user.textContent="@"+v.user.replace(/^@/,"");const source=document.createElement("span");source.className="source-tag";source.textContent=v.kind==="tiktok"?"TIKTOK":v.kind==="upload"?"TU VIDEO":"IA SUPREMA";meta.append(user,source);
+  const actions=document.createElement("div");actions.className="video-actions";const like=document.createElement("button");like.textContent=(liked.has(v.id)?"♥ ":"♡ ")+Number(v.likes||0)+(liked.has(v.id)?1:0);like.addEventListener("click",()=>{liked.has(v.id)?liked.delete(v.id):liked.add(v.id);render()});const open=document.createElement("button");open.textContent=v.kind==="tiktok"?"Abrir en TikTok ↗":"Detalles";open.addEventListener("click",()=>{if(v.kind==="tiktok")window.open(v.shareUrl,"_blank","noopener,noreferrer");else toast(v.kind==="demo"?"Esta tarjeta es solo una demostración.":"Video local de vista previa.")});actions.append(like,open);
+  if(v.kind==="tiktok"){const remove=document.createElement("button");remove.className="remove-link";remove.textContent="Quitar";remove.addEventListener("click",()=>{videos=videos.filter(x=>x.id!==v.id);saveLinks();render();toast("Video quitado de este navegador.")});actions.append(remove)}
+  details.append(h,meta,actions);card.append(frame,details);grid.append(card);
  });
- // Reproduce únicamente el video visible; los videos locales quedan pausados al salir.
- const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{const video=$("video",entry.target);if(!video)return;if(entry.isIntersecting&&entry.intersectionRatio>.65)video.play().catch(()=>{});else video.pause();}),{root:feed,threshold:[.2,.65]});
- $$(".feed-card",feed).forEach(card=>observer.observe(card));
 }
-$("#openUploadTop").addEventListener("click",()=>dialog.showModal());
-$("#uploadDialog .icon-btn").addEventListener("click",()=>dialog.close());
-fileInput.addEventListener("change",()=>{selectedFile=fileInput.files?.[0]||null;$("#fileName").textContent=selectedFile?selectedFile.name+" · "+(selectedFile.size/1048576).toFixed(1)+" MB":"";});
-form.addEventListener("submit",e=>{e.preventDefault();if(!selectedFile)return toast("Selecciona un video primero.");if(selectedFile.size>200*1024*1024)return toast("El archivo supera 200 MB.");const title=$("#videoTitle").value.trim(),user=$("#creatorName").value.trim();if(!title||!user||!$("#rightsCheck").checked)return toast("Completa los datos y confirma tus derechos.");const url=URL.createObjectURL(selectedFile);uploads.unshift({id:"local-"+Date.now(),user:user.startsWith("@")?user:"@"+user,caption:title,tags:"#IA #MiCreacion",url,file:selectedFile,likes:0,comments:0});dialog.close();form.reset();selectedFile=null;$("#fileName").textContent="";query="";$("#searchInput").value="";render();feed.scrollTo({top:0,behavior:"smooth"});toast("Vista previa añadida a tu feed. Solo está en este dispositivo.");});
-$("#searchToggle").addEventListener("click",()=>$("#searchPanel").classList.toggle("open"));
-$("#clearSearch").addEventListener("click",()=>{$("#searchPanel").classList.remove("open");$("#searchInput").value="";query="";render();});
-$("#searchInput").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render();});
-$$(".feed-tab").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.feed==="following"){toast("Conecta creadores para ver el feed Siguiendo.");return;}$$(".feed-tab").forEach(x=>x.classList.toggle("active",x===b));activeFeed=b.dataset.feed;}));
-$("#navDiscover").addEventListener("click",()=>{$("#searchPanel").classList.add("open");$("#searchInput").focus();});
-$("#navInbox").addEventListener("click",()=>toast("La actividad estará disponible al activar las cuentas."));
-$("#navProfile").addEventListener("click",()=>toast("Los perfiles se activarán al conectar el sistema de usuarios."));
-render();
+function setFilter(value){filter=value;$$(".category").forEach(b=>b.classList.toggle("active",b.dataset.category===value));render();window.scrollTo({top:0,behavior:"smooth"})}
+function openDialog(d){if(d?.showModal)d.showModal();else toast("Tu navegador no admite esta ventana. Actualiza Safari.")}
+function closeButtons(){ $$(".app-dialog .close-btn").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()))}
+$("#tiktokForm").addEventListener("submit",e=>{e.preventDefault();const url=$("#tiktokUrl").value.trim(),id=videoId(url);if(!id)return toast("Pega un enlace completo de TikTok con /video/ y su número.");if(videos.some(v=>v.videoId===id))return toast("Ese video ya está en tu feed.");const caption=$("#tiktokCaption").value.trim();videos.unshift({id:"tt-"+id,videoId:id,shareUrl:"https://www.tiktok.com/@/video/"+id,title:caption||"Video de TikTok",desc:caption||"Video compartido desde TikTok",user:"Creador de TikTok",category:$("#tiktokCategory").value,kind:"tiktok",likes:0});saveLinks();e.target.reset();tiktokDialog.close();setFilter("TikTok");toast("Video de TikTok añadido. Se mostrará con su reproductor oficial.");});
+function openTikTok(){openDialog(tiktokDialog)}
+$("#openTikTokTop").addEventListener("click",openTikTok);$("#railAdd").addEventListener("click",openTikTok);$("#mobileAdd").addEventListener("click",openTikTok);$("#railTikTok").addEventListener("click",()=>setFilter("TikTok"));$("#mobileTikTok").addEventListener("click",()=>setFilter("TikTok"));
+$("#railUpload").addEventListener("click",()=>openDialog(uploadDialog));$("#mobileUpload").addEventListener("click",()=>openDialog(uploadDialog));$("#uploadDialog .close-btn").addEventListener("click",()=>uploadDialog.close());closeButtons();
+$("#videoFile").addEventListener("change",e=>{selectedFile=e.target.files?.[0]||null;$("#fileName").textContent=selectedFile?selectedFile.name+" · "+(selectedFile.size/1048576).toFixed(1)+" MB":""});
+$("#uploadForm").addEventListener("submit",e=>{e.preventDefault();if(!selectedFile)return toast("Selecciona un video.");if(selectedFile.size>200*1024*1024)return toast("Máximo 200 MB para la vista previa.");if(!$("#rightsCheck").checked)return toast("Confirma que tienes derechos sobre el video.");const user=$("#creatorName").value.trim(),url=URL.createObjectURL(selectedFile);videos.unshift({id:"local-"+Date.now(),title:$("#videoTitle").value.trim(),user:user.replace(/^@/,""),desc:"Video propio",category:"Otros",kind:"upload",url,likes:0});uploadDialog.close();e.target.reset();selectedFile=null;$("#fileName").textContent="";render();toast("Vista previa añadida. No es pública ni permanente.")});
+$("#searchToggle").addEventListener("click",()=>$("#searchPanel").classList.toggle("open"));$("#clearSearch").addEventListener("click",()=>{$("#searchInput").value="";search="";$("#searchPanel").classList.remove("open");render()});$("#searchInput").addEventListener("input",e=>{search=e.target.value.toLowerCase().trim();render()});$("#railDiscover").addEventListener("click",()=>{$("#searchPanel").classList.add("open");$("#searchInput").focus()});$("#mobileSearch").addEventListener("click",()=>{$("#searchPanel").classList.add("open");$("#searchInput").focus()});$("#railSaved").addEventListener("click",()=>toast("Los favoritos se sincronizarán cuando activemos las cuentas."));
+$$(".category").forEach(b=>b.addEventListener("click",()=>setFilter(b.dataset.category)));$$(".top-tab").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.tab==="tiktok")setFilter("TikTok");else setFilter("Todos");$$(".top-tab").forEach(x=>x.classList.toggle("active",x===b))}));
+$("#year").textContent=new Date().getFullYear();videos=loadLinks();render();
 })();
