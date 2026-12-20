@@ -1,27 +1,43 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#080d1b"><meta name="description" content="IA Suprema: descubre, comparte y descarga videos creados con inteligencia artificial.">
-  <title>IA SUPREMA — Videos creados con IA</title><link rel="stylesheet" href="styles.css?v=3">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<meta name="description" content="IA Suprema: descubre videos creados con inteligencia artificial.">
+<title>IA Suprema — Feed IA</title>
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
-<body>
-<header class="topbar"><a class="brand" href="#"><span class="brand-mark">✦</span><span>IA <b>SUPREMA</b><small>AI VIDEO COMMUNITY</small></span></a><nav><a href="#explorar">Explorar</a><a href="#como-funciona">Cómo funciona</a></nav><button class="btn btn-outline" id="openUploadTop">＋ Subir video</button></header>
-<main>
-<section class="hero">
-  <div class="hero-copy"><div class="eyebrow"><i></i> EL UNIVERSO DE LOS CREADORES IA</div><h1>La creatividad<br>no tiene <span>límites.</span></h1><p>Descubre videos increíbles creados con inteligencia artificial. Comparte tus creaciones y encuentra inspiración en una sola comunidad.</p><div class="hero-actions"><a class="btn btn-primary" href="#explorar">Explorar videos <span>↗</span></a><button class="btn btn-ghost" id="openUploadHero">＋ Publicar mi video</button></div><div class="hero-note"><span class="avatars">✦ ◉ ✧</span> Una comunidad para creadores de IA</div></div>
-  <div class="hero-art"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="hero-card"><div class="hero-card-top"><span>✦ IA GENERATIVA</span><span class="live-dot">● INSPIRACIÓN</span></div><div class="hero-image"><div class="image-label">IMAGINA LO IMPOSIBLE</div></div><div class="hero-card-bottom"><span>CREA · COMPARTE · INSPIRA</span><b>✦</b></div></div><div class="floating-tag tag-one">✧ AI CREATOR</div><div class="floating-tag tag-two">∞ IMAGINATION</div></div>
-</section>
-<section class="stats"><div><strong>01</strong><span>Una comunidad</span></div><div><strong>∞</strong><span>Ideas por descubrir</span></div><div><strong>24/7</strong><span>Inspiración</span></div></section>
-<section class="section" id="explorar"><div class="section-heading"><div><div class="eyebrow">DESCUBRE ALGO NUEVO</div><h2>Videos de la comunidad</h2><p>Explora creaciones y encuentra tu próxima inspiración.</p></div><button class="btn btn-outline" id="openUploadSection">＋ Compartir video</button></div>
-<div class="toolbar"><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar videos, creadores o etiquetas..."></label><div class="filters" id="filters"><button class="filter active" data-filter="Todos">Todos</button><button class="filter" data-filter="Realismo IA">Realismo IA</button><button class="filter" data-filter="Animación">Animación</button><button class="filter" data-filter="Historias IA">Historias IA</button><button class="filter" data-filter="Otros">Otros</button></div></div>
-<div class="video-grid" id="videoGrid"><div class="empty-state"><div class="loader"></div><p>Cargando la galería...</p></div></div>
-<div class="demo-note"><span>ⓘ</span> Los videos de ejemplo son demostrativos. Las publicaciones públicas y las descargas estarán disponibles al conectar el almacenamiento y la moderación del sitio.</div>
-</section>
-<section class="connect" id="como-funciona"><div class="connect-icon">♪</div><div><div class="eyebrow">TU CONTENIDO, TU COMUNIDAD</div><h2>Conecta tu TikTok</h2><p>Autoriza tu cuenta para mostrar tus videos recientes en IA Suprema. Tú decides qué publicaciones quieres compartir aquí.</p></div><button class="btn btn-light" id="connectTikTok">Conectar TikTok <span>↗</span></button></section>
-<section class="steps"><div><span>01</span><h3>Conecta o sube</h3><p>Vincula tu TikTok o selecciona un video desde tu dispositivo.</p></div><div><span>02</span><h3>Revisión</h3><p>Las publicaciones pasan por una revisión antes de aparecer públicamente.</p></div><div><span>03</span><h3>Comparte</h3><p>La comunidad puede descubrir tu creación y acceder a la descarga autorizada.</p></div></section>
+<body class="feed-page">
+<header class="feed-header">
+  <a class="feed-logo" href="#" aria-label="IA Suprema inicio">IA<span>SUPREMA</span></a>
+  <div class="feed-tabs"><button class="feed-tab" data-feed="following">Siguiendo</button><button class="feed-tab active" data-feed="for-you">Para ti</button></div>
+  <button class="header-search" id="searchToggle" aria-label="Buscar">⌕</button>
+</header>
+<div class="search-panel" id="searchPanel"><input id="searchInput" type="search" placeholder="Buscar videos o creadores de IA"><button id="clearSearch" aria-label="Cerrar búsqueda">×</button></div>
+<main class="feed" id="videoFeed" aria-label="Videos de IA">
+  <section class="feed-loading"><span class="loader"></span><p>Preparando tu feed...</p></section>
 </main>
-<footer><a class="brand" href="#"><span class="brand-mark">✦</span><span>IA <b>SUPREMA</b><small>AI VIDEO COMMUNITY</small></span></a><span>Hecho para imaginar sin límites. © <span id="year"></span> IA Suprema.</span><a href="mailto:contacto@iasuprema.example">Contacto</a></footer>
-<dialog id="uploadDialog"><form method="dialog" class="modal-head"><div><div class="eyebrow">COMPARTE TU CREATIVIDAD</div><h2>Publicar un video</h2></div><button class="icon-btn" aria-label="Cerrar">×</button></form><form id="uploadForm" class="upload-form"><label class="dropzone" for="videoFile"><span class="upload-symbol">↑</span><b>Selecciona tu video</b><small>MP4, WebM o MOV · Vista previa local</small><input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required></label><div id="fileName" class="file-name"></div><label>Título<input id="videoTitle" maxlength="90" placeholder="Ponle un título a tu creación" required></label><label>Tu nombre o usuario<input id="creatorName" maxlength="40" placeholder="@tuusuario" required></label><label>Categoría<select id="videoCategory"><option>Realismo IA</option><option>Animación</option><option>Historias IA</option><option>Otros</option></select></label><label class="check"><input id="rightsCheck" type="checkbox" required> Confirmo que tengo derechos o permiso para compartir este video y que autorizo su publicación.</label><button class="btn btn-primary full" type="submit">Crear vista previa</button><p class="form-hint">Esta primera versión solo crea una vista previa en este navegador. Aún no publica el archivo en un servidor.</p></form></dialog>
-<div class="toast" id="toast" role="status"></div><script src="app.js?v=3"></script>
+<nav class="bottom-nav" aria-label="Navegación principal">
+  <button class="nav-item active" data-nav="inicio"><span>⌂</span><small>Inicio</small></button>
+  <button class="nav-item" id="navDiscover"><span>⌕</span><small>Descubrir</small></button>
+  <button class="nav-create" id="openUploadTop" aria-label="Publicar video"><span>＋</span></button>
+  <button class="nav-item" id="navInbox"><span>♡</span><small>Actividad</small></button>
+  <button class="nav-item" id="navProfile"><span>☻</span><small>Perfil</small></button>
+</nav>
+<dialog id="uploadDialog">
+  <form method="dialog" class="modal-head"><div><div class="eyebrow">COMPARTE TU CREATIVIDAD</div><h2>Publicar un video</h2></div><button class="icon-btn" aria-label="Cerrar">×</button></form>
+  <form id="uploadForm" class="upload-form">
+    <label class="dropzone" for="videoFile"><span class="upload-symbol">↑</span><b>Selecciona tu video</b><small>MP4, WebM o MOV · Vista previa local</small><input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>
+    <div id="fileName" class="file-name"></div>
+    <label>Título<input id="videoTitle" maxlength="90" placeholder="Ponle un título a tu creación" required></label>
+    <label>Tu nombre o usuario<input id="creatorName" maxlength="40" placeholder="@tuusuario" required></label>
+    <label>Categoría<select id="videoCategory"><option>Realismo IA</option><option>Animación</option><option>Historias IA</option><option>Otros</option></select></label>
+    <label class="check"><input id="rightsCheck" type="checkbox" required> Confirmo que tengo derechos o permiso para compartir este video.</label>
+    <button class="btn btn-primary full" type="submit">Crear vista previa</button>
+    <p class="form-hint">La vista previa solo se guarda en esta sesión y en este dispositivo. Para publicarla para todos necesitamos conectar un servidor.</p>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js?v=4"></script>
 </body></html>
