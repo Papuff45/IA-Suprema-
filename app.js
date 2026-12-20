@@ -11,7 +11,7 @@ const demo=[
 function toast(m){toastEl.textContent=m;toastEl.classList.add("show");clearTimeout(timer);timer=setTimeout(()=>toastEl.classList.remove("show"),3200)}
 function loadLinks(){try{const x=JSON.parse(localStorage.getItem("iaSupremaTikTokLinks")||"[]");return Array.isArray(x)?x:[]}catch{return[]}}
 function saveLinks(){try{localStorage.setItem("iaSupremaTikTokLinks",JSON.stringify(videos.filter(v=>v.kind==="tiktok")))}catch{toast("No se pudo guardar. El almacenamiento del navegador está lleno.")}}
-function videoId(url){try{const u=new URL(url);if(!/(^|\\.)tiktok\\.com$/i.test(u.hostname))return null;const m=u.pathname.match(/\\/video\\/(\\d+)/);return m?m[1]:null}catch{return null}}
+function videoId(url){try{const u=new URL(url);if(!/(^|\.)tiktok\.com$/i.test(u.hostname))return null;const m=u.pathname.match(/\/video\/(\d+)/);return m?m[1]:null}catch{return null}}
 function render(){
  const all=[...videos,...demo],list=all.filter(v=>(filter==="Todos"||filter==="TikTok"&&v.kind==="tiktok"||v.category===filter)&&[v.title,v.user,v.desc,v.category].join(" ").toLowerCase().includes(search));
  grid.replaceChildren();$("#emptyHint").hidden=list.length>0;
