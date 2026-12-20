@@ -1,22 +1,210 @@
-const $=s=>document.querySelector(s);
-const demoVideos=[
- {id:'d1',title:'Un mundo fantástico',creator:'@ia_creator',category:'Realismo IA',tag:'EJEMPLO',image:'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=700&q=85',date:'Demo'},
- {id:'d2',title:'Sueños de neón',creator:'@futurevisuals',category:'Animación',tag:'EJEMPLO',image:'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85',date:'Demo'},
- {id:'d3',title:'Un viaje imposible',creator:'@story.lab',category:'Historias IA',tag:'EJEMPLO',image:'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=700&q=85',date:'Demo'},
- {id:'d4',title:'Naturaleza imaginaria',creator:'@dreamframes',category:'Otros',tag:'EJEMPLO',image:'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=700&q=85',date:'Demo'}
-];
-let userPreviews=[];let activeFilter='Todos';let selectedFile=null;
-const grid=$('#videoGrid');
-function render(){const q=$('#searchInput').value.toLowerCase();const all=[...userPreviews,...demoVideos].filter(v=>(activeFilter==='Todos'||v.category===activeFilter)&&[v.title,v.creator,v.category].join(' ').toLowerCase().includes(q));grid.innerHTML='';if(!all.length){grid.innerHTML='<div class="empty-state">No encontramos videos con esa búsqueda.</div>';return}
- all.forEach(v=>{const card=document.createElement('article');card.className='video-card';const thumb=document.createElement('div');thumb.className='video-thumb';if(v.url){const video=document.createElement('video');video.src=v.url;video.controls=true;video.muted=true;thumb.append(video)}else{const img=document.createElement('img');img.src=v.image;img.alt=v.title;thumb.append(img);const play=document.createElement('span');play.className='play';play.textContent='▶';thumb.append(play)}const info=document.createElement('div');info.className='video-info';const title=document.createElement('h3');title.textContent=v.title;const meta=document.createElement('div');meta.className='video-meta';const creator=document.createElement('span');creator.textContent=v.creator;const cat=document.createElement('span');cat.textContent=v.category;meta.append(creator,cat);const actions=document.createElement('div');actions.className='video-actions';const view=document.createElement('button');view.className='small-btn';view.textContent='Ver video';view.onclick=()=>v.url?window.open(v.url,'_blank'):toast('Este video es ilustrativo; todavía no está publicado.');const download=document.createElement('button');download.className='small-btn primary';download.textContent='↓ Descargar';download.onclick=()=>v.url?downloadLocal(v):toast('La descarga estará disponible para videos publicados con permiso del creador.');actions.append(view,download);info.append(title,meta,actions);card.append(thumb,info);grid.append(card)});
-}
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),3000)}
-function openUpload(){$('#uploadDialog').showModal()}
-['#openUploadTop','#openUploadHero','#openUploadSection'].forEach(s=>$(s).addEventListener('click',openUpload));
-$('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;activeFilter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
-$('#searchInput').addEventListener('input',render);
-$('#videoFile').addEventListener('change',e=>{selectedFile=e.target.files[0];$('#fileName').textContent=selectedFile?selectedFile.name+' · '+(selectedFile.size/1024/1024).toFixed(1)+' MB':''});
-$('#uploadForm').addEventListener('submit',e=>{e.preventDefault();if(!selectedFile)return;const url=URL.createObjectURL(selectedFile);userPreviews.unshift({id:crypto.randomUUID(),title:$('#videoTitle').value.trim(),creator:$('#creatorName').value.trim(),category:$('#videoCategory').value,url,tag:'VISTA PREVIA'});$('#uploadDialog').close();e.target.reset();selectedFile=null;$('#fileName').textContent='';activeFilter='Todos';document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter==='Todos'));render();toast('Vista previa creada en este dispositivo. Aún no es pública.');$('#explorar').scrollIntoView({behavior:'smooth'})});
-function downloadLocal(v){const a=document.createElement('a');a.href=v.url;a.download=(v.title||'video-ia')+'.mp4';a.click()}
-$('#connectTikTok').addEventListener('click',()=>toast('La conexión oficial requiere registrar y aprobar IA Suprema en TikTok for Developers.'));
-$('#year').textContent=new Date().getFullYear();render();
+(() => {
+  "use strict";
+  const $ = (selector) => document.querySelector(selector);
+  const grid = $("#videoGrid");
+  const modal = $("#uploadDialog");
+  const form = $("#uploadForm");
+  const fileInput = $("#videoFile");
+  const toastNode = $("#toast");
+
+  if (!grid || !modal || !form || !fileInput || !toastNode) {
+    console.error("IA Suprema: faltan elementos necesarios en index.html.");
+    return;
+  }
+
+  const demoVideos = [
+    { id:"d1", title:"Un mundo fantástico", creator:"@ia_creator", category:"Realismo IA", image:"https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=700&q=85" },
+    { id:"d2", title:"Sueños de neón", creator:"@futurevisuals", category:"Animación", image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85" },
+    { id:"d3", title:"Un viaje imposible", creator:"@story.lab", category:"Historias IA", image:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=700&q=85" },
+    { id:"d4", title:"Naturaleza imaginaria", creator:"@dreamframes", category:"Otros", image:"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=700&q=85" }
+  ];
+  let userPreviews = [];
+  let activeFilter = "Todos";
+  let selectedFile = null;
+  let toastTimer = null;
+
+  function toast(message) {
+    toastNode.textContent = message;
+    toastNode.classList.add("show");
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toastNode.classList.remove("show"), 3200);
+  }
+
+  function makeId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return "video-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+  }
+
+  function render() {
+    const search = ($("#searchInput")?.value || "").trim().toLocaleLowerCase("es");
+    const videos = [...userPreviews, ...demoVideos].filter((video) => {
+      const categoryMatches = activeFilter === "Todos" || video.category === activeFilter;
+      const textMatches = [video.title, video.creator, video.category].join(" ").toLocaleLowerCase("es").includes(search);
+      return categoryMatches && textMatches;
+    });
+
+    grid.replaceChildren();
+    if (!videos.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "No encontramos videos con esa búsqueda.";
+      grid.append(empty);
+      return;
+    }
+
+    videos.forEach((videoData) => {
+      const card = document.createElement("article");
+      card.className = "video-card";
+      const thumb = document.createElement("div");
+      thumb.className = "video-thumb";
+
+      if (videoData.url) {
+        const video = document.createElement("video");
+        video.src = videoData.url;
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        thumb.append(video);
+      } else {
+        const image = document.createElement("img");
+        image.src = videoData.image;
+        image.alt = videoData.title;
+        image.loading = "lazy";
+        thumb.append(image);
+        const play = document.createElement("span");
+        play.className = "play";
+        play.textContent = "▶";
+        thumb.append(play);
+      }
+
+      const info = document.createElement("div");
+      info.className = "video-info";
+      const title = document.createElement("h3");
+      title.textContent = videoData.title;
+      const meta = document.createElement("div");
+      meta.className = "video-meta";
+      const creator = document.createElement("span");
+      creator.textContent = videoData.creator;
+      const category = document.createElement("span");
+      category.textContent = videoData.category;
+      meta.append(creator, category);
+
+      const actions = document.createElement("div");
+      actions.className = "video-actions";
+      const view = document.createElement("button");
+      view.type = "button";
+      view.className = "small-btn";
+      view.textContent = "Ver video";
+      view.addEventListener("click", () => {
+        if (videoData.url) {
+          const player = thumb.querySelector("video");
+          if (player) {
+            player.scrollIntoView({ behavior:"smooth", block:"center" });
+            player.play().catch(() => toast("Pulsa reproducir en el video."));
+          }
+        } else {
+          toast("Esta tarjeta es un ejemplo visual, no un video publicado.");
+        }
+      });
+
+      const download = document.createElement("button");
+      download.type = "button";
+      download.className = "small-btn primary";
+      download.textContent = "↓ Descargar";
+      download.addEventListener("click", () => {
+        if (!videoData.url) {
+          toast("La descarga estará disponible para videos publicados con permiso del creador.");
+          return;
+        }
+        const link = document.createElement("a");
+        link.href = videoData.url;
+        link.download = (videoData.title || "video-ia") + ".mp4";
+        document.body.append(link);
+        link.click();
+        link.remove();
+      });
+
+      actions.append(view, download);
+      info.append(title, meta, actions);
+      card.append(thumb, info);
+      grid.append(card);
+    });
+  }
+
+  function openUpload() {
+    if (typeof modal.showModal === "function") modal.showModal();
+    else {
+      modal.setAttribute("open", "");
+      modal.style.display = "block";
+    }
+  }
+
+  document.querySelectorAll("#openUploadTop, #openUploadHero, #openUploadSection").forEach((button) => {
+    button.addEventListener("click", openUpload);
+  });
+
+  $("#filters")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-filter]");
+    if (!button) return;
+    activeFilter = button.dataset.filter;
+    document.querySelectorAll(".filter").forEach((item) => item.classList.toggle("active", item === button));
+    render();
+  });
+
+  $("#searchInput")?.addEventListener("input", render);
+
+  fileInput.addEventListener("change", (event) => {
+    selectedFile = event.target.files && event.target.files[0] ? event.target.files[0] : null;
+    const name = $("#fileName");
+    if (name) name.textContent = selectedFile ? selectedFile.name + " · " + (selectedFile.size / 1048576).toFixed(1) + " MB" : "";
+  });
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!selectedFile) {
+      toast("Primero selecciona un video.");
+      return;
+    }
+    if (!window.URL || typeof URL.createObjectURL !== "function") {
+      toast("Este navegador no permite crear una vista previa del archivo.");
+      return;
+    }
+    const title = $("#videoTitle").value.trim();
+    const creator = $("#creatorName").value.trim();
+    if (!title || !creator || !$("#rightsCheck").checked) {
+      toast("Completa los datos y confirma que tienes permiso para compartirlo.");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(selectedFile);
+    userPreviews.unshift({
+      id: makeId(),
+      title,
+      creator,
+      category: $("#videoCategory").value,
+      url: objectUrl
+    });
+
+    if (typeof modal.close === "function") modal.close();
+    else {
+      modal.removeAttribute("open");
+      modal.style.display = "";
+    }
+    form.reset();
+    selectedFile = null;
+    $("#fileName").textContent = "";
+    activeFilter = "Todos";
+    document.querySelectorAll(".filter").forEach((item) => item.classList.toggle("active", item.dataset.filter === "Todos"));
+    render();
+    toast("Vista previa creada en este dispositivo. Todavía no es pública.");
+    $("#explorar")?.scrollIntoView({ behavior:"smooth" });
+  });
+
+  $("#connectTikTok")?.addEventListener("click", () => {
+    toast("La conexión oficial requiere registrar y aprobar IA Suprema en TikTok for Developers.");
+  });
+
+  $("#year").textContent = new Date().getFullYear();
+  render();
+})();
